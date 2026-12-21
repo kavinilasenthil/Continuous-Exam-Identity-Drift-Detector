@@ -52,3 +52,19 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--accent-dark); }
+
+#liveStatus {
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 4px;
+  background: #e8e8e8;
+  color: #222;
+}
+
+#liveStatus.normal {
+  background: #d4edda;
+}
+
+#liveStatus.review {
+  background: #fff3cd;
+}

@@ -12,6 +12,7 @@
 
   <form id="exam-form">
     <label for="answer">Your answer</label>
+    <div id="liveStatus">Monitoring...</div>
     <textarea id="answer" name="answer" placeholder="Type your answer here"></textarea>
 
     <button type="button" onclick="submitAnswer()">Submit</button>
@@ -48,6 +49,49 @@
     function submitAnswer() {
       alert('Answer submitted! (not yet connected to backend)');
     }
+// Placeholder cut-off, temporary until threshold tuning.
+const NORMAL_THRESHOLD = 0.5;
+
+function setStatus(text, state) {
+  const box = document.getElementById('liveStatus');
+  box.textContent = text;
+  box.className = state;
+}
+
+// Note: interim checks reuse /submit-answer, the same endpoint as the final
+// submission. The team may later split this into /check-in and /submit-answer.
+function checkInPeriodically() {
+  const keys = typeof keystrokeEvents !== 'undefined' ? keystrokeEvents : [];
+  const mouse = typeof mouseEvents !== 'undefined' ? mouseEvents : [];
+  const answer = document.getElementById('answer').value;
+
+  // Wait until there is something to score.
+  if (!keys.some(e => e.event_type === 'keyup') || !answer.trim()) return;
+
+  fetch('http://127.0.0.1:5000/submit-answer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keystrokes: keys, mouse: mouse, answer_text: answer })
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (typeof data.fusion_score !== 'number') {
+        console.warn('Check-in failed:', data.error);
+        setStatus('Status: Check unavailable', '');
+      } else if (data.fusion_score > NORMAL_THRESHOLD) {
+        setStatus('Status: Normal', 'normal');
+      } else {
+        setStatus('Status: Review Needed', 'review');
+      }
+    })
+    .catch(err => {
+      console.warn('Could not reach the gateway:', err);
+      setStatus('Status: Check unavailable', '');
+    });
+}
+
+setInterval(checkInPeriodically, 30000); // every 30 seconds
   </script>
+
 </body>
 </html>
