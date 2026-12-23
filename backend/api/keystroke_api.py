@@ -7,6 +7,8 @@ import traceback
 from flask import Flask, request, jsonify
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'features'))
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'features'))
 from keystroke_features import extract_keystroke_features
 
 app = Flask(__name__)
