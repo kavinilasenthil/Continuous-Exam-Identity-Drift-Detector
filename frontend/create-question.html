@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exam Portal - Create Question</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Exam Portal</h1>
+  <p class="hint">Add questions for an exam. They are not saved yet, so refreshing clears the list.</p>
+
+  <form id="question-form">
+    <label for="title">Question title</label>
+    <input type="text" id="title" required>
+
+    <label for="text">Question text</label>
+    <textarea id="text" required></textarea>
+
+    <label for="marks">Maximum marks</label>
+    <input type="number" id="marks" min="1" required>
+
+    <button type="button" onclick="addQuestion()">Add Question</button>
+  </form>
+
+  <h2>Questions added</h2>
+  <ul id="questionList"></ul>
+
+  <script>
+    let questions = [];
+
+    function addQuestion() {
+      const form = document.getElementById('question-form');
+      // Stop if a field is empty or marks is below 1, and show the browser's message.
+      if (!form.reportValidity()) return;
+
+      const title = document.getElementById('title').value.trim();
+      const text = document.getElementById('text').value.trim();
+      const marks = Number(document.getElementById('marks').value);
+      if (!title || !text) { alert('Title and question cannot be only spaces.'); return; }
+
+      questions.push({ title, text, marks });
+      form.reset();
+      showQuestions();
+      console.log(questions);
+    }
+
+    function showQuestions() {
+      const list = document.getElementById('questionList');
+      list.textContent = '';   // clear before rebuilding
+      questions.forEach(function (q) {
+        const item = document.createElement('li');
+        item.textContent = q.title + ' (' + q.marks + ' marks)';
+        list.appendChild(item);
+      });
+    }
+  </script>
+</body>
+</html>
