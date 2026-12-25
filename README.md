@@ -1,5 +1,3 @@
-# Continuous-Exam-Identity-Drift-Detector
-Our IDP project
 # Continuous Exam-Identity Drift Detector
 
 A system for continuously monitoring behavioral signals such as keystroke dynamics, mouse behavior, and writing style to detect possible changes in a user's identity during an online exam.
@@ -9,3 +7,46 @@ A system for continuously monitoring behavioral signals such as keystroke dynami
 - `backend/features/` — Contains feature-extraction functions for keystroke, mouse, and stylometry signals.
 - `backend/fusion/` — Contains the fusion logic that combines behavioral features into a single score.
 - `docs/` — Contains research, documentation, and project-related documents.
+
+## Setup
+
+Run all commands from the repository's root folder.
+
+1. Install the packages:
+
+   ```
+   python -m pip install -r requirements.txt
+   python -m spacy download en_core_web_sm
+   ```
+
+2. Set up the database. **Warning:** `init_db.py` deletes any existing database and creates a fresh one.
+
+   ```
+   python backend/db/init_db.py
+   ```
+
+3. Set a secret for login tokens (PowerShell). Use your own long random phrase and never commit it.
+
+   ```
+   $env:JWT_SECRET = "your long random phrase"
+   ```
+
+4. Create test users (test accounts only, never real codes):
+
+   ```
+   python backend/db/create_user.py "Test Student" 25TST0001 testcode123 test_taker
+   python backend/db/create_user.py "Test Proctor" 25TST0002 proctorcode123 test_maker
+   ```
+
+## Running the project
+
+Start each server in its own terminal. Set `JWT_SECRET` in the gateway's terminal.
+
+| Server | Command | Port |
+|---|---|---|
+| Gateway | `python backend/api/gateway_api.py` | 5000 |
+| Keystroke | `python backend/api/keystroke_api.py` | 5001 |
+| Mouse | `python backend/api/mouse_api.py` | 5002 |
+| Stylometry | `python backend/api/stylometry_api.py` | 5003 |
+
+Then open `frontend/login.html` in a browser.

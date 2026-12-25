@@ -1,0 +1,10 @@
+flask
+flask-cors
+requests
+pandas
+numpy
+spacy
+textstat
+pytest
+PyJWT
+cryptography
