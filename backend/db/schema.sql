@@ -1,7 +1,9 @@
 CREATE TABLE users (
     user_id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('test_taker', 'test_maker'))
+    role TEXT NOT NULL CHECK (role IN ('test_taker', 'test_maker')),
+    student_id TEXT UNIQUE,
+    access_code_hash TEXT
 );
 
 CREATE TABLE sessions (

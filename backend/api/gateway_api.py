@@ -12,6 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, '..', 'fusion'))
 from fusion_client import get_keystroke_score, get_mouse_score, get_stylometry_score
 from fusion_engine import combine_scores, TYPING_SPEED_REF, MOUSE_SPEED_REF, FLESCH_REF
+from werkzeug.security import check_password_hash
+from auth import create_token
 
 app = Flask(__name__)
 CORS(app)  # lets the exam page call this server from the browser
@@ -143,6 +145,24 @@ def session_detail(session_id):
     conn.close()
     return jsonify([dict(r) for r in rows])
 
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json(silent=True) or {}
+    student_id = data.get('student_id')
+    code = data.get('access_code')
+    if (not isinstance(student_id, str) or not isinstance(code, str)
+            or not student_id or not code
+            or len(student_id) > 30 or len(code) > 100):
+        return jsonify({'error': 'student_id and access_code are required'}), 400
 
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        'SELECT user_id, name, role, access_code_hash FROM users WHERE student_id = ?',
+        (student_id,)).fetchone()
+    conn.close()
+
+    if row is None or not row[3] or not check_password_hash(row[3], code):
+        return jsonify({'error': 'Invalid ID or access code'}), 401
+    return jsonify({'token': create_token(row[0], row[2]), 'role': row[2], 'name': row[1]})
 if __name__ == '__main__':
     app.run(port=5000, debug=True)
