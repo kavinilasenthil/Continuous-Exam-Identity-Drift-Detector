@@ -1,39 +1,35 @@
-# Runs at http://127.0.0.1:5000/submit-answer
+# Runs at http://127.0.0.1:5000
 import csv
 import os
+import sqlite3
 import sys
+from datetime import datetime
 
 from flask import Flask, request, jsonify
-
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'fusion'))
-from fusion_client import get_keystroke_score, get_mouse_score, get_stylometry_score
-from fusion_engine import combine_scores
-
-app = Flask(__name__)
+from flask_cors import CORS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(HERE, '..', 'fusion'))
+from fusion_client import get_keystroke_score, get_mouse_score, get_stylometry_score
+from fusion_engine import combine_scores, TYPING_SPEED_REF, MOUSE_SPEED_REF, FLESCH_REF
+
+app = Flask(__name__)
+CORS(app)  # lets the exam page call this server from the browser
+
 KEYSTROKE_CSV = os.path.join(HERE, 'temp_submission_keystrokes.csv')
 MOUSE_CSV = os.path.join(HERE, 'temp_submission_mouse.csv')
-
-
-@app.after_request
-def add_cors_headers(response):
-    # lets the exam page (opened from a file) call this server
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
-    response.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
-    return response
+DB_PATH = os.path.join(HERE, '..', 'db', 'exam_drift.db')
+FLAG_THRESHOLD = 0.5  # TEMPORARY placeholder until threshold tuning
 
 
 def write_keystroke_csv(events, path):
-    """Pair keydown/keyup events into one row per key press, with the
-    columns keystroke_features.py expects (times in milliseconds)."""
+    """Pair keydown/keyup events into one row per key press (times in ms)."""
     pending = {}
     presses = []
     for ev in events:
         key, t = ev['key'], ev['timestamp']
         if ev['event_type'] == 'keydown':
-            if key not in pending:          # ignore auto-repeat
+            if key not in pending:  # ignore auto-repeat
                 pending[key] = t
         elif ev['event_type'] == 'keyup' and key in pending:
             presses.append((key, pending.pop(key), t))
@@ -41,22 +37,20 @@ def write_keystroke_csv(events, path):
     if len(presses) < 2:
         raise ValueError('Not enough keystrokes captured (need at least 2).')
 
-    presses.sort(key=lambda p: p[1])        # order by keydown time
-
+    presses.sort(key=lambda p: p[1])
     with open(path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['key', 'keydown_time', 'keyup_time', 'dwell_time', 'flight_time'])
         prev_up = None
         for key, down, up in presses:
-            dwell = up - down
             flight = '' if prev_up is None else down - prev_up
-            writer.writerow([key, down, up, dwell, flight])
+            writer.writerow([key, down, up, up - down, flight])
             prev_up = up
 
 
 def write_mouse_csv(events, path):
-    """Columns mouse_features.py expects. Timestamps converted from ms to
-    seconds so avg_speed is in px/sec, matching the fusion reference."""
+    """Timestamps converted ms -> seconds so avg_speed is px/sec (matches the
+    fusion reference). Remove the /1000 if the mouse extractor itself converts."""
     with open(path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['event_type', 'x', 'y', 'timestamp'])
@@ -64,12 +58,33 @@ def write_mouse_csv(events, path):
             writer.writerow([ev['event_type'], ev['x'], ev['y'], ev['timestamp'] / 1000])
 
 
-@app.route('/submit-answer', methods=['POST', 'OPTIONS'])
-def submit_answer():
-    if request.method == 'OPTIONS':
-        return '', 204
+def save_score(session_id, k_score, m_score, s_score, fusion_score):
+    """Saves one score row. If no session_id is sent, a new session is created
+    (our choice for now; login in Week 6 will replace the default user)."""
+    conn = sqlite3.connect(DB_PATH)
     try:
-        data = request.get_json()
+        conn.execute("INSERT OR IGNORE INTO users (user_id, name, role) "
+                     "VALUES (1, 'Default Candidate', 'test_taker')")
+        now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        if session_id is None:
+            cur = conn.execute('INSERT INTO sessions (user_id, start_time) VALUES (?, ?)', (1, now))
+            session_id = cur.lastrowid
+        elif conn.execute('SELECT 1 FROM sessions WHERE session_id = ?', (session_id,)).fetchone() is None:
+            raise ValueError('Unknown session_id')
+        flagged = 1 if fusion_score < FLAG_THRESHOLD else 0
+        conn.execute('INSERT INTO scores (session_id, timestamp, keystroke_score, mouse_score, '
+                     'stylometry_score, fusion_score, flagged) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                     (session_id, now, k_score, m_score, s_score, fusion_score, flagged))
+        conn.commit()
+        return session_id
+    finally:
+        conn.close()
+
+
+@app.route('/submit-answer', methods=['POST'])
+def submit_answer():
+    try:
+        data = request.get_json(silent=True)
         if data is None:
             return jsonify({'error': 'Request body must be JSON.'}), 400
 
@@ -80,23 +95,53 @@ def submit_answer():
         write_keystroke_csv(keystrokes, KEYSTROKE_CSV)
         write_mouse_csv(mouse, MOUSE_CSV)
 
-        keystroke_result = get_keystroke_score(KEYSTROKE_CSV)
-        mouse_result = get_mouse_score(MOUSE_CSV)
-        stylometry_result = get_stylometry_score(answer_text)
+        k = get_keystroke_score(KEYSTROKE_CSV)
+        m = get_mouse_score(MOUSE_CSV)
+        s = get_stylometry_score(answer_text)
 
-        fusion_score = combine_scores(keystroke_result, mouse_result, stylometry_result)
+        fusion_score = combine_scores(k, m, s)
 
-        return jsonify({
-            'fusion_score': fusion_score,
-            'keystroke': keystroke_result,
-            'mouse': mouse_result,
-            'stylometry': stylometry_result
-        })
+        # per-signal scores stored = the same normalised values the fusion averages
+        session_id = save_score(data.get('session_id'),
+                                k['typing_speed'] / TYPING_SPEED_REF,
+                                m['avg_speed'] / MOUSE_SPEED_REF,
+                                s['Flesch Reading Ease'] / FLESCH_REF,
+                                fusion_score)
+
+        return jsonify({'fusion_score': fusion_score, 'session_id': session_id,
+                        'keystroke': k, 'mouse': m, 'stylometry': s})
 
     except KeyError as e:
         return jsonify({'error': f'Missing field in request: {e}'}), 400
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/sessions', methods=['GET'])
+def list_sessions():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(
+        'SELECT s.session_id, u.name AS user, s.start_time, '
+        'sc.fusion_score AS latest_fusion_score, sc.flagged '
+        'FROM sessions s JOIN users u ON u.user_id = s.user_id '
+        'LEFT JOIN scores sc ON sc.score_id = ('
+        '  SELECT score_id FROM scores WHERE session_id = s.session_id '
+        '  ORDER BY timestamp DESC, score_id DESC LIMIT 1) '
+        'ORDER BY s.start_time DESC').fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/sessions/<int:session_id>', methods=['GET'])
+def session_detail(session_id):
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute(
+        'SELECT timestamp, keystroke_score, mouse_score, stylometry_score, fusion_score, flagged '
+        'FROM scores WHERE session_id = ? ORDER BY timestamp, score_id', (session_id,)).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
 
 
 if __name__ == '__main__':
