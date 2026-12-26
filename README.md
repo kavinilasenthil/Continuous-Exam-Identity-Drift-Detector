@@ -50,3 +50,12 @@ Start each server in its own terminal. Set `JWT_SECRET` in the gateway's termina
 | Stylometry | `python backend/api/stylometry_api.py` | 5003 |
 
 Then open `frontend/login.html` in a browser.
+
+## Security notes
+
+- Set `JWT_SECRET` before starting the gateway. Without it, login tokens use a fallback value that is public in this code.
+- Never commit secrets, `.env` files or database files.
+- Use test accounts only. Do not enter real names or access codes.
+- The servers run over plain HTTP with debug mode on, so run them only on your own computer.
+- Keep the feature servers (ports 5001 to 5003) on `127.0.0.1`; they have no login.
+- See `docs/security_requirements.md` and `docs/security_review.md`.
