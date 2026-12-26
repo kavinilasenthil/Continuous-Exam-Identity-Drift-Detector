@@ -49,13 +49,19 @@ Start each server in its own terminal. Set `JWT_SECRET` in the gateway's termina
 | Mouse | `python backend/api/mouse_api.py` | 5002 |
 | Stylometry | `python backend/api/stylometry_api.py` | 5003 |
 
-Then open `frontend/login.html` in a browser.
+Then serve the pages from another terminal:
+
+```
+python -m http.server 8000 --directory frontend
+```
+
+Open `http://127.0.0.1:8000/login.html`. The gateway uses HTTPS with a temporary self-signed certificate, so visit `https://127.0.0.1:5000` once and accept the browser warning. The frontend is still being connected to the gateway.
 
 ## Security notes
 
 - Set `JWT_SECRET` before starting the gateway. Without it, login tokens use a fallback value that is public in this code.
 - Never commit secrets, `.env` files or database files.
 - Use test accounts only. Do not enter real names or access codes.
-- The servers run over plain HTTP with debug mode on, so run them only on your own computer.
+- The gateway uses HTTPS; the feature servers use plain HTTP. All have debug mode on, so run them only on your own computer.
 - Keep the feature servers (ports 5001 to 5003) on `127.0.0.1`; they have no login.
 - See `docs/security_requirements.md` and `docs/security_review.md`.
