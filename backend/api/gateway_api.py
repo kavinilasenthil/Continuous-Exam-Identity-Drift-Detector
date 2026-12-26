@@ -5,7 +5,7 @@ import sqlite3
 import sys
 from datetime import datetime
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, g
 from flask_cors import CORS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,9 +14,11 @@ from fusion_client import get_keystroke_score, get_mouse_score, get_stylometry_s
 from fusion_engine import combine_scores, TYPING_SPEED_REF, MOUSE_SPEED_REF, FLESCH_REF
 from werkzeug.security import check_password_hash
 from auth import create_token
+from auth_guard import require_token
 
 app = Flask(__name__)
-CORS(app)  # lets the exam page call this server from the browser
+CORS(app, origins=['http://127.0.0.1:8000', 'http://localhost:8000'])
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # bigger requests get 413
 
 KEYSTROKE_CSV = os.path.join(HERE, 'temp_submission_keystrokes.csv')
 MOUSE_CSV = os.path.join(HERE, 'temp_submission_mouse.csv')
@@ -60,18 +62,17 @@ def write_mouse_csv(events, path):
             writer.writerow([ev['event_type'], ev['x'], ev['y'], ev['timestamp'] / 1000])
 
 
-def save_score(session_id, k_score, m_score, s_score, fusion_score):
+def save_score(user_id, session_id, k_score, m_score, s_score, fusion_score):
     """Saves one score row. If no session_id is sent, a new session is created
     (our choice for now; login in Week 6 will replace the default user)."""
     conn = sqlite3.connect(DB_PATH)
     try:
-        conn.execute("INSERT OR IGNORE INTO users (user_id, name, role) "
-                     "VALUES (1, 'Default Candidate', 'test_taker')")
         now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         if session_id is None:
-            cur = conn.execute('INSERT INTO sessions (user_id, start_time) VALUES (?, ?)', (1, now))
+            cur = conn.execute('INSERT INTO sessions (user_id, start_time) VALUES (?, ?)', (user_id, now))
             session_id = cur.lastrowid
-        elif conn.execute('SELECT 1 FROM sessions WHERE session_id = ?', (session_id,)).fetchone() is None:
+        elif conn.execute('SELECT 1 FROM sessions WHERE session_id = ? AND user_id = ?',
+                          (session_id, user_id)).fetchone() is None:
             raise ValueError('Unknown session_id')
         flagged = 1 if fusion_score < FLAG_THRESHOLD else 0
         conn.execute('INSERT INTO scores (session_id, timestamp, keystroke_score, mouse_score, '
@@ -84,9 +85,11 @@ def save_score(session_id, k_score, m_score, s_score, fusion_score):
 
 
 @app.route('/submit-answer', methods=['POST'])
+@require_token('test_taker')
 def submit_answer():
+    # Outside try, so an oversized body returns 413 and not 500
+    data = request.get_json(silent=True)
     try:
-        data = request.get_json(silent=True)
         if data is None:
             return jsonify({'error': 'Request body must be JSON.'}), 400
 
@@ -104,7 +107,7 @@ def submit_answer():
         fusion_score = combine_scores(k, m, s)
 
         # per-signal scores stored = the same normalised values the fusion averages
-        session_id = save_score(data.get('session_id'),
+        session_id = save_score(g.user['user_id'], data.get('session_id'),
                                 k['typing_speed'] / TYPING_SPEED_REF,
                                 m['avg_speed'] / MOUSE_SPEED_REF,
                                 s['Flesch Reading Ease'] / FLESCH_REF,
@@ -120,6 +123,7 @@ def submit_answer():
 
 
 @app.route('/sessions', methods=['GET'])
+@require_token('test_maker')
 def list_sessions():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -136,6 +140,7 @@ def list_sessions():
 
 
 @app.route('/sessions/<int:session_id>', methods=['GET'])
+@require_token('test_maker')
 def session_detail(session_id):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -165,4 +170,4 @@ def login():
         return jsonify({'error': 'Invalid ID or access code'}), 401
     return jsonify({'token': create_token(row[0], row[2]), 'role': row[2], 'name': row[1]})
 if __name__ == '__main__':
-    app.run(port=5000, debug=True)
+    app.run(port=5000, debug=True, ssl_context='adhoc')
