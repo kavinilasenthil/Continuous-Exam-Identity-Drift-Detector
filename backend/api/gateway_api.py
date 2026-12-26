@@ -119,6 +119,12 @@ def submit_answer():
         return jsonify({'error': f'Missing field in request: {e}'}), 400
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+    finally:
+        for p in (KEYSTROKE_CSV, MOUSE_CSV):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
 
 
 @app.route('/sessions', methods=['GET'])

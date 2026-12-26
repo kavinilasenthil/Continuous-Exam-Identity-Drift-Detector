@@ -12,7 +12,7 @@ Reviewed by Srinethra. Scope: gateway, the three feature servers, the database a
 
 | a1 | debug=True in the gateway; the Flask debugger can run code if the server is ever exposed | backend/api/gateway\_api.py (last line) | Medium | Remove debug=True, or read it from an environment variable | Srinethra |
 
-| a2 | debug=True in the keystroke, mouse and stylometry servers | keystroke\_api.py, mouse\_api.py, stylometry\_api.py | Medium | Same fix in each file | Dhanvanthri, Pragun, Aryan |
+| a2 | debug=True in the keystroke, mouse and stylometry servers | keystroke\_api.py, mouse\_api.py, stylometry\_api.py | Medium | Same fix in each file | Dhanvanthri, Pragun, Aryan | Fixed (keystroke only)
 
 | b | No secrets found in the gateway. The test database file is committed to a public repository and will hold password hashes once login exists | backend/db/exam\_drift.db | High (from Week 6) | Stop tracking the .db file and add \*.db to .gitignore | Kavinila with Srinethra |
 
