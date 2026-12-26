@@ -7,6 +7,7 @@ from datetime import datetime
 
 from flask import Flask, request, jsonify, g
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, '..', 'fusion'))
@@ -114,7 +115,8 @@ def submit_answer():
 
         return jsonify({'fusion_score': fusion_score, 'session_id': session_id,
                         'keystroke': k, 'mouse': m, 'stylometry': s})
-
+    except HTTPException as e:
+        raise e
     except KeyError as e:
         return jsonify({'error': f'Missing field in request: {e}'}), 400
     except Exception as e:
@@ -175,4 +177,4 @@ def login():
         return jsonify({'error': 'Invalid ID or access code'}), 401
     return jsonify({'token': create_token(row[0], row[2]), 'role': row[2], 'name': row[1]})
 if __name__ == '__main__':
-    app.run(port=5000, debug=True, ssl_context='adhoc')
+        app.run(port=5000, ssl_context='adhoc')
