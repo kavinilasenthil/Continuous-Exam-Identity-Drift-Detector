@@ -5,7 +5,6 @@ CREATE TABLE users (
     student_id TEXT UNIQUE,
     access_code_hash TEXT
 );
-
 CREATE TABLE sessions (
     session_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
