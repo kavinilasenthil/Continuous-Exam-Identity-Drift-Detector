@@ -38,7 +38,8 @@ def extract_mouse_features(csv_path):
     # Speed (ignore rows where dt is 0 to avoid divide-by-zero / infinity)
     valid = move_df["dt"] > 0
     speed = move_df.loc[valid, "distance"] / move_df.loc[valid, "dt"]
-    avg_speed = float(speed.mean()) if len(speed) > 0 else 0.0
+        # Timestamps are in ms, so multiply by 1000 to get pixels per second
+    avg_speed = float(speed.mean()) * 1000 if len(speed) > 0 else 0.0
 
     # Path straightness
     start = move_df.iloc[0]
