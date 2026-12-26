@@ -51,13 +51,12 @@ def write_keystroke_csv(events, path):
 
 
 def write_mouse_csv(events, path):
-    """Timestamps converted ms -> seconds so avg_speed is px/sec (matches the
-    fusion reference). Remove the /1000 if the mouse extractor itself converts."""
+    """Timestamps stay in milliseconds. The mouse extractor converts speed to px/sec."""
     with open(path, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['event_type', 'x', 'y', 'timestamp'])
         for ev in events:
-            writer.writerow([ev['event_type'], ev['x'], ev['y'], ev['timestamp'] / 1000])
+            writer.writerow([ev['event_type'], ev['x'], ev['y'], ev['timestamp']])
 
 
 def save_score(session_id, k_score, m_score, s_score, fusion_score):
