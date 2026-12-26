@@ -4,7 +4,7 @@ dictionaries (returned live from teammates' Flask endpoints) into one score.
 """
 
 TYPING_SPEED_REF = 4.5
-MOUSE_SPEED_REF = 250
+MOUSE_SPEED_REF = 1800   # TEMPORARY: px/sec, from real exam-page readings (about 1,800-2,000); replace with a per-candidate baseline
 FLESCH_REF = 55
 
 

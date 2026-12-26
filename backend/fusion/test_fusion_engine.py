@@ -4,7 +4,7 @@ from fusion_engine import combine_scores
 
 def test_normal_case():
     keystroke = {'typing_speed': 4.4}
-    mouse = {'avg_speed': 245}
+    mouse = {'avg_speed': 1764}
     stylometry = {'Flesch Reading Ease': 53}
 
     score = combine_scores(keystroke, mouse, stylometry)
@@ -13,7 +13,7 @@ def test_normal_case():
 
 def test_drifted_case():
     keystroke = {'typing_speed': 1.0}
-    mouse = {'avg_speed': 50}
+    mouse = {'avg_speed': 300}
     stylometry = {'Flesch Reading Ease': 15}
 
     score = combine_scores(keystroke, mouse, stylometry)
