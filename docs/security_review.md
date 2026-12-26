@@ -20,7 +20,7 @@ Reviewed by Srinethra. Scope: gateway, the three feature servers, the database a
 
 | d | Error replies send str(e) back to the client and can leak internal details | gateway\_api.py and all three feature servers | Medium | Print the error in the server window and return a generic message | Srinethra and each owner |
 
-| e | CORS currently allows every origin | gateway\_api.py (CORS(app)) | Medium | Restrict to the frontend address | Pragun |
+| e | CORS currently allows every origin | gateway\_api.py (CORS(app)) | Medium | Restrict to the frontend address | Pragun | Fixed
 
 | f | The feature servers have no login and must only be reachable from this computer | ports 5001 to 5003 | Medium | Keep the default host 127.0.0.1 and never set host='0.0.0.0' | All |
 
