@@ -20,6 +20,7 @@
 
   <script>
       // ---- Keystroke capture (Member 1) ----
+      let currentSessionId = null;
       let keystrokeEvents = [];
       window.keystrokeEvents = keystrokeEvents;
 
@@ -68,13 +69,14 @@ function checkInPeriodically() {
   // Wait until there is something to score.
   if (!keys.some(e => e.event_type === 'keyup') || !answer.trim()) return;
 
-  fetch('http://127.0.0.1:5000/submit-answer', {
+  fetch('https://127.0.0.1:5000/submit-answer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ keystrokes: keys, mouse: mouse, answer_text: answer })
+    body: JSON.stringify({ keystrokes: keys, mouse: mouse, answer_text: answer,session_id: currentSessionId, })
   })
     .then(r => r.json())
     .then(data => {
+     if (data.session_id) currentSessionId = data.session_id;
       if (typeof data.fusion_score !== 'number') {
         console.warn('Check-in failed:', data.error);
         setStatus('Status: Check unavailable', '');

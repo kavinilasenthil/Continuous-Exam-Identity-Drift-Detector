@@ -33,7 +33,7 @@ def keystroke_score():
 
     except Exception as e:
         traceback.print_exc()
-        return jsonify({'error': f'Could not process request: {str(e)}'}), 400
+        return jsonify({'error': 'Could not process request'}), 400
 
     finally:
         if tmp_path and os.path.exists(tmp_path):
@@ -41,4 +41,4 @@ def keystroke_score():
 
 
 if __name__ == '__main__':
-    app.run(port=5001, debug=True)
+    app.run(port=5001)
