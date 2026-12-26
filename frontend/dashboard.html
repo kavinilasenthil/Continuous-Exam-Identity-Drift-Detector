@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard - Sessions</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { max-width: 900px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; }
+    .flagged-row { background: #f8d7da; }
+  </style>
+</head>
+<body>
+  <h1>Exam Sessions</h1>
+  <button type="button" onclick="loadSessions()">Refresh</button>
+  <p id="message"></p>
+
+  <table id="sessionTable">
+    <thead>
+      <tr><th>Session ID</th><th>User</th><th>Start Time</th><th>Latest Fusion Score</th><th>Status</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    async function loadSessions() {
+      const tbody = document.querySelector('#sessionTable tbody');
+      const message = document.getElementById('message');
+      message.textContent = '';
+
+      try {
+        const response = await fetch('http://127.0.0.1:5000/sessions');
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        const sessions = await response.json();
+
+        tbody.innerHTML = '';  // stops Refresh from duplicating rows
+
+        if (sessions.length === 0) message.textContent = 'No sessions yet.';
+
+        sessions.forEach(s => {
+          const row = tbody.insertRow();
+
+          const link = document.createElement('a');
+          link.href = 'session-detail.html?id=' + encodeURIComponent(s.session_id);
+          link.textContent = s.session_id;
+          row.insertCell().appendChild(link);
+
+          row.insertCell().textContent = s.user;
+          row.insertCell().textContent = s.start_time;
+          row.insertCell().textContent =
+            typeof s.latest_fusion_score === 'number' ? s.latest_fusion_score.toFixed(2) : '-';
+          row.insertCell().textContent = s.flagged ? 'Flagged' : 'Normal';
+
+          if (s.flagged) row.classList.add('flagged-row');
+        });
+      } catch (err) {
+        message.textContent = 'Could not load sessions: ' + err.message;
+      }
+    }
+
+    window.onload = loadSessions;
+  </script>
+</body>
+</html>
