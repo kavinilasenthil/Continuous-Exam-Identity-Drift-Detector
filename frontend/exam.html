@@ -16,9 +16,11 @@
     <textarea id="answer" name="answer" placeholder="Type your answer here"></textarea>
 
     <button type="button" onclick="submitAnswer()">Submit</button>
+    <button type="button" onclick="logout()">Log out</button>
   </form>
-
+  <script src="auth.js"></script>
   <script>
+      requireRole('test_taker');
       // ---- Keystroke capture (Member 1) ----
       let currentSessionId = null;
       let keystrokeEvents = [];
@@ -46,11 +48,31 @@
       document.addEventListener('click', function (e) {
         mouseEvents.push({event_type: 'click', x: e.clientX, y: e.clientY, timestamp: performance.now()});
       });
-    // Placeholder: real submission to the backend comes in Week 4.
-    function submitAnswer() {
-      alert('Answer submitted! (not yet connected to backend)');
+        async function submitAnswer() {
+      const answer = document.getElementById('answer').value;
+      if (!answer.trim()) { alert('Please type an answer first.'); return; }
+      try {
+        const response = await authFetch('/submit-answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            keystrokes: keystrokeEvents,
+            mouse: mouseEvents,
+            answer_text: answer,
+            session_id: currentSessionId
+          })
+        });
+        const data = await response.json();
+        console.log(data);
+        if (data.session_id) currentSessionId = data.session_id;
+        // Development only: a real exam would not show the score to the candidate.
+        alert(typeof data.fusion_score === 'number'
+          ? 'Submitted. Fusion score: ' + data.fusion_score.toFixed(2)
+          : 'Error: ' + data.error);
+      } catch (err) {
+        alert('Could not submit: ' + err.message);
+      }
     }
-// Placeholder cut-off, temporary until threshold tuning.
 const NORMAL_THRESHOLD = 0.5;
 
 function setStatus(text, state) {
@@ -69,7 +91,7 @@ function checkInPeriodically() {
   // Wait until there is something to score.
   if (!keys.some(e => e.event_type === 'keyup') || !answer.trim()) return;
 
-  fetch('https://127.0.0.1:5000/submit-answer', {
+  authFetch('/submit-answer', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ keystrokes: keys, mouse: mouse, answer_text: answer,session_id: currentSessionId, })

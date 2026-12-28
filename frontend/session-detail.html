@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Session Detail</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { max-width: 900px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: left; }
+    .flagged-row { background: #f8d7da; }
+  </style>
+</head>
+<body>
+  <h1 id="heading">Session Detail</h1>
+  <p><a href="dashboard.html">Back to all sessions</a> | <a href="#" onclick="logout(); return false;">Log out</a></p>
+  <p id="message"></p>
+
+  <table id="scoreHistoryTable">
+    <thead>
+      <tr><th>Timestamp</th><th>Keystroke Score</th><th>Mouse Score</th><th>Stylometry Score</th><th>Fusion Score</th><th>Flagged</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script src="auth.js"></script>
+  <script>
+    requireRole('test_maker');
+
+    const sessionId = new URLSearchParams(window.location.search).get('id');
+    document.getElementById('heading').textContent = 'Session Detail: ' + sessionId;
+
+    function fmt(v) { return typeof v === 'number' ? v.toFixed(2) : '-'; }
+
+    async function loadDetail() {
+      const message = document.getElementById('message');
+      const tbody = document.querySelector('#scoreHistoryTable tbody');
+      if (!sessionId) { message.textContent = 'No session id in the address.'; return; }
+      try {
+        const response = await authFetch('/sessions/' + encodeURIComponent(sessionId));
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+        const rows = await response.json();
+        if (rows.length === 0) message.textContent = 'No scores recorded for this session yet.';
+        rows.forEach(r => {
+          const row = tbody.insertRow();
+          row.insertCell().textContent = r.timestamp;
+          row.insertCell().textContent = fmt(r.keystroke_score);
+          row.insertCell().textContent = fmt(r.mouse_score);
+          row.insertCell().textContent = fmt(r.stylometry_score);
+          row.insertCell().textContent = fmt(r.fusion_score);
+          row.insertCell().textContent = r.flagged ? 'Flagged' : 'Normal';
+          if (r.flagged) row.classList.add('flagged-row');
+        });
+      } catch (err) {
+        message.textContent = 'Could not load this session: ' + err.message;
+      }
+    }
+    window.onload = loadDetail;
+  </script>
+</body>
+</html>

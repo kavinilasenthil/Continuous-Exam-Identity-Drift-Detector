@@ -11,19 +11,44 @@
   <p class="hint">Enter your details to begin. Your identity is verified continuously during the exam.</p>
 
   <form id="login-form">
-    <label for="student-id">Name or ID</label>
-    <input type="text" id="student-id" name="student-id" placeholder="e.g. 21CS042" required>
+    <label for="student-id">Registration number</label>
+    <input type="text" id="student-id" name="student-id" placeholder="e.g. 25BIT0123" autocomplete="off" required>
 
     <label for="access-code">Access code</label>
     <input type="password" id="access-code" name="access-code" placeholder="Code given by your invigilator" required>
 
+    <p class="hint">During this exam, your typing rhythm, mouse movement and writing style are analysed to check that the same person is taking it throughout. The system gives a score and may flag a session for a person to review. Your typed answer is processed to calculate the score. Please continue only if you agree to this.</p>
+    <label><input type="checkbox" id="consent"> I have read the notice above and agree to continue.</label>
+
+    <p id="login-error" style="color: #b00020;"></p>
     <button type="button" onclick="startExam()">Start Exam</button>
   </form>
 
+  <script src="auth.js"></script>
   <script>
-    // Placeholder: no real authentication yet. Just moves to the exam page.
-    function startExam() {
-      window.location.href = 'exam.html';
+    const ID_PATTERN = /^[0-9]{2}[A-Za-z]{3}[0-9]{4}$/;   // registration numbers such as 25BIT0123
+
+    async function startExam() {
+      const id = document.getElementById('student-id').value.trim();
+      const code = document.getElementById('access-code').value;
+      const err = document.getElementById('login-error');
+      err.textContent = '';
+      if (!ID_PATTERN.test(id)) { err.textContent = 'Enter your registration number, for example 25BIT0123.'; return; }
+      if (code.length < 6) { err.textContent = 'The access code must be at least 6 characters.'; return; }
+      if (!document.getElementById('consent').checked) { err.textContent = 'Please tick the consent box to continue.'; return; }
+      try {
+        const r = await fetch(API_BASE + '/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student_id: id, access_code: code })
+        });
+        const data = await r.json();
+        if (!r.ok) { err.textContent = data.error || 'Login failed'; return; }
+        saveSession(data.token, data.role, data.name);
+        window.location.href = data.role === 'test_maker' ? 'dashboard.html' : 'exam.html';
+      } catch (e) {
+        err.textContent = 'Could not reach the server. Is the gateway running, and its certificate accepted?';
+      }
     }
   </script>
 </body>

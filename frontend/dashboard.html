@@ -13,7 +13,7 @@
 </head>
 <body>
   <h1>Exam Sessions</h1>
-  <button type="button" onclick="loadSessions()">Refresh</button>
+  <button type="button" onclick="loadSessions()">Refresh</button> <button type="button" onclick="logout()">Log out</button>
   <p id="message"></p>
 
   <table id="sessionTable">
@@ -22,15 +22,16 @@
     </thead>
     <tbody></tbody>
   </table>
-
+  <script src="auth.js"></script>
   <script>
+    requireRole('test_maker');
     async function loadSessions() {
       const tbody = document.querySelector('#sessionTable tbody');
       const message = document.getElementById('message');
       message.textContent = '';
 
       try {
-        const response = await fetch('http://127.0.0.1:5000/sessions');
+        const response = await authFetch('/sessions');
         if (!response.ok) throw new Error('Server returned ' + response.status);
         const sessions = await response.json();
 
