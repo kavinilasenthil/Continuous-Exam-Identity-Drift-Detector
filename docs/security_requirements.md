@@ -1,6 +1,6 @@
 # Security Requirements: Continuous Exam-Identity Drift Detector
 
-Status: draft for team review. Based on the code on `main` as of 26 December 2026. See also `security_review.md`.
+Status: privacy rules agreed by the team. Based on the code on `main` as of 26 December 2026. See also `security_review.md`.
 
 ## 1. What we protect
 
@@ -28,21 +28,21 @@ Status: draft for team review. Based on the code on `main` as of 26 December 202
 | 4 | SQL injection | `' OR '1'='1` as a student ID | A03 Injection | Queries use `?` placeholders | Keep this rule and test it | Srinethra |
 | 5 | Exposure of stored data | `exam_drift.db` was committed to a public repository | A02 Cryptographic Failures | No longer tracked; older copies remain in Git history | Use test data only | Kavinila, Srinethra |
 | 6 | CORS too wide | Another website calls the gateway | A05 Security Misconfiguration | Only the frontend address on port 8000 is allowed | Keep the list short | Pragun |
-| 7 | Debug mode left on | Flask debugger on all four servers | A05 | `debug=True` | Turn it off | Each server's owner |
+| 7 | Debug mode left on | Flask debugger on a running server | A05 | Still on in the stylometry server only | Turn it off | Stylometry server owner |
 | 8 | Traffic without HTTPS | Codes, tokens and answers readable in transit | A02 | Gateway uses HTTPS with a self-signed certificate | Make every page call it over HTTPS | Pragun, Aryan |
 | 9 | Unauthorised dashboard access | A test_taker, or anyone, reads `/sessions` | A01 Broken Access Control | A test_maker token is required | Send the token from the dashboard | Pragun, Aryan |
 | 10 | Writing to another user's session | A caller sends someone else's `session_id` | A01 | User comes from the token and session ownership is checked | Test this | Srinethra |
 
-## 3. Privacy and retention (proposals for the team to vote on)
+## 3. Privacy and retention (agreed by the team)
 
-Today the database stores names, roles, student IDs, hashed access codes, session times and scores. The gateway also writes the latest keystroke and mouse data to temporary CSV files and does not delete them.
+The database stores names, roles, student IDs, hashed access codes, session times and scores. The servers write temporary CSV files while scoring and delete them afterwards.
 
-1. **Store only scores and account details** in the database, not raw key or mouse events.
-2. **Delete temporary CSV files** as soon as scoring finishes.
-3. **Do not keep typed answers** in this system after scoring.
-4. **Delete sessions and scores after 90 days**, or sooner once any review is closed.
-5. **Only test_maker users see results.** A flag alone never decides that a student cheated; a person reviews it.
-6. **Use test users only.** No real names or codes while this is a prototype.
+1. **Store only scores and account details** in the database, not raw key or mouse events. *Status: in place.*
+2. **Delete temporary CSV files** as soon as scoring finishes. *Status: done on all servers.*
+3. **Do not keep typed answers** in this system after scoring. *Status: in place.*
+4. **Delete sessions and scores after 90 days**, or sooner once any review is closed. *Status: agreed; the cleanup script is not built yet.*
+5. **Only test_maker users see results.** A flag alone never decides that a student cheated; a person reviews it. *Status: access check built and tested; human review is a process rule; the browser dashboard is not yet connected to login.*
+6. **Use test users only.** No real names or codes while this is a prototype. *Status: team practice.*
 
 ## 4. Draft consent notice
 

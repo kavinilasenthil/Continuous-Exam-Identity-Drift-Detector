@@ -62,6 +62,6 @@ Open `http://127.0.0.1:8000/login.html`. The gateway uses HTTPS with a temporary
 - Set `JWT_SECRET` before starting the gateway. Without it, login tokens use a fallback value that is public in this code.
 - Never commit secrets, `.env` files or database files.
 - Use test accounts only. Do not enter real names or access codes.
-- The gateway uses HTTPS; the feature servers use plain HTTP. All have debug mode on, so run them only on your own computer.
+- The gateway uses HTTPS; the feature servers use plain HTTP. The stylometry server still has debug mode on, so run them only on your own computer.
 - Keep the feature servers (ports 5001 to 5003) on `127.0.0.1`; they have no login.
 - See `docs/security_requirements.md` and `docs/security_review.md`.
