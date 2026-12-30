@@ -10,15 +10,15 @@ Reviewed by Srinethra. Scope: gateway, the three feature servers, the database a
 
 |---|---|---|---|---|---|
 
-| a1 | debug=True in the gateway; the Flask debugger can run code if the server is ever exposed | backend/api/gateway\_api.py (last line) | Medium | Remove debug=True, or read it from an environment variable | Srinethra | Fixed
+| a1 | debug=True in the gateway; the Flask debugger can run code if the server is ever exposed | backend/api/gateway\_api.py (last line) | Medium | Remove debug=True, or read it from an environment variable | Srinethra | Gateway Fixed
 
-| a2 | debug=True in the keystroke, mouse and stylometry servers | keystroke\_api.py, mouse\_api.py, stylometry\_api.py | Medium | Same fix in each file | Dhanvanthri, Pragun, Aryan | Fixed (keystroke and mouse; stylometry not yet checked)
+| a2 | debug=True in the keystroke, mouse and stylometry servers | keystroke\_api.py, mouse\_api.py, stylometry\_api.py | Medium | Same fix in each file | Dhanvanthri, Pragun, Aryan | Keystroke and mouse servers fixed; stylometry_api.py still has debug=True (line 30).
 
 | b | No secrets found in the gateway. The test database file is committed to a public repository and will hold password hashes once login exists | backend/db/exam\_drift.db | High (from Week 6) | Stop tracking the .db file and add \*.db to .gitignore | Kavinila with Srinethra |
 
 | c | Gateway queries use ? placeholders, so no SQL injection found. mouse\_api.py saves every upload to one fixed file name, so two simultaneous uploads could overwrite each other | gateway\_api.py; mouse\_api.py | Low | Use a temporary file per request, as keystroke\_api.py does | Pragun | Fixed
 
-| d | Error replies send str(e) back to the client and can leak internal details | gateway\_api.py and all three feature servers | Medium | Print the error in the server window and return a generic message | Srinethra and each owner |
+| d | Error replies send str(e) back to the client and can leak internal details | gateway\_api.py and all three feature servers | Medium | Print the error in the server window and return a generic message | Srinethra and each owner | Keystroke server fixed; mouse_api.py (line 23) and stylometry_api.py (line 26) still return the raw error text.
 
 | e | CORS currently allows every origin | gateway\_api.py (CORS(app)) | Medium | Restrict to the frontend address | Pragun | Fixed
 
